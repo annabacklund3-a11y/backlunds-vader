@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Backlunds Väder">
+    <title>Vädret hemma hos Backlunds</title>
+    <style>
+        :root {
+            --bg: #f0f4f8;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --garden: #16a34a;
+            --garden-bg: #dcfce7;
+            --garage: #2563eb;
+            --garage-bg: #dbeafe;
+            --warn: #dc2626;
+            --warn-bg: #fee2e2;
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body {
+            margin: 0; padding: 20px 16px 40px;
+            background: var(--bg); color: var(--text);
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .container { width: 100%; max-width: 480px; }
+        header { text-align: center; margin-bottom: 20px; }
+        h1 { font-size: 1.5rem; margin: 0 0 4px; color: #0f172a; }
+        .subtitle { font-size: 0.9rem; color: var(--muted); margin: 0; }
+        
+        /* Huvudkortet */
+        .main-card {
+            background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+            color: white; border-radius: 20px; padding: 24px;
+            text-align: center; box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2);
+            margin-bottom: 20px;
+        }
+        .temp-now { font-size: 3.5rem; font-weight: 700; margin: 8px 0; line-height: 1; }
+        .weather-desc { font-size: 1.1rem; opacity: 0.9; margin-bottom: 16px; }
+        .main-details {
+            display: flex; justify-content: space-around;
+            background: rgba(255,255,255,0.15); border-radius: 12px; padding: 12px;
+            font-size: 0.9rem;
+        }
+
+        /* Flikar för Mamma & Pappa */
+        .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+        .tab-btn {
+            flex: 1; padding: 14px; border: none; border-radius: 14px;
+            font-size: 1rem; font-weight: 600; cursor: pointer;
+            background: var(--card); color: var(--muted);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); transition: 0.2s;
+        }
+        .tab-btn.active-garden { background: var(--garden); color: white; }
+        .tab-btn.active-garage { background: var(--garage); color: white; }
+
+        /* Innehållskort */
+        .panel { display: none; }
+        .panel.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--card); border-radius: 16px; padding: 18px;
+            margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+        .card h2 { font-size: 1.1rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .stat-box { background: var(--bg); padding: 12px; border-radius: 12px; }
+        .stat-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+        .stat-val { font-size: 1.25rem; font-weight: 700; }
+
+        .alert-box {
+            padding: 14px; border-radius: 12px; font-size: 0.95rem;
+            line-height: 1.4; font-weight: 500; margin-top: 12px;
+        }
+        .alert-good { background: var(--garden-bg); color: #14532d; }
+        .alert-warn { background: var(--warn-bg); color: #7f1d1d; }
+        .alert-info { background: var(--garage-bg); color: #1e3a8a; }
+
+        footer { text-align: center; margin-top: 24px; font-size: 0.85rem; color: var(--muted); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Vädret hemma hos Backlunds</h1>
+        <p class="subtitle">Klangvägen 67, Sandviken</p>
+    </header>
+
+    <div class="main-card">
+        <div id="weather-icon" style="font-size: 2.5rem;">⏳</div>
+        <div class="temp-now" id="temp">--°</div>
+        <div class="weather-desc" id="desc">Hämtar väder...</div>
+        <div class="main-details">
+            <div>💨 <span id="wind">--</span> m/s</div>
+            <div>💧 <span id="humidity">--</span>%</div>
+            <div>🌡️ Känns som <span id="feels">--</span>°</div>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active-garden" id="btn-garden" onclick="switchTab('garden')">🌱 Mammas Trädgård</button>
+        <button class="tab-btn" id="btn-garage" onclick="switchTab('garage')">🔧 Pappas Garage</button>
+    </div>
+
+    <!-- MAMMAS VY -->
+    <div id="panel-garden" class="panel active">
+        <div class="card">
+            <h2>🌻 Trädgårdskollen</h2>
+            <div class="grid">
+                <div class="stat-box">
+                    <div class="stat-label">Lägsta inatt</div>
+                    <div class="stat-val" id="min-temp">--°</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Nederbörd (24h)</div>
+                    <div class="stat-val" id="rain">-- mm</div>
+                </div>
+            </div>
+            <div id="garden-advice" class="alert-box alert-good">Analyserar trädgårdsväder...</div>
+        </div>
+    </div>
+
+    <!-- PAPPAS VY -->
+    <div id="panel-garage" class="panel">
+        <div class="card">
+            <h2>🛠️ Verkstads- & Garagekoll</h2>
+            <div class="grid">
+                <div class="stat-box">
+                    <div class="stat-label">Luftfuktighet ute</div>
+                    <div class="stat-val" id="garage-hum">--%</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Lufttryck</div>
+                    <div class="stat-val" id="pressure">-- hPa</div>
+                </div>
+            </div>
+            <div id="garage-advice" class="alert-box alert-info">Analyserar garageförhållanden...</div>
+        </div>
+    </div>
+
+    <footer>
+        God Jul önskar er favorit-ingenjör! 🎄<br>
+        <span id="updated" style="font-size: 0.75rem;"></span>
+    </footer>
+</div>
+
+<script>
+    // Koordinater för Klangvägen 67, Sandviken
+    const LAT = 60.6167;
+    const LON = 16.7667;
+
+    function switchTab(tab) {
+        document.getElementById('panel-garden').classList.remove('active');
+        document.getElementById('panel-garage').classList.remove('active');
+        document.getElementById('btn-garden').className = 'tab-btn';
+        document.getElementById('btn-garage').className = 'tab-btn';
+
+        if (tab === 'garden') {
+            document.getElementById('panel-garden').classList.add('active');
+            document.getElementById('btn-garden').classList.add('active-garden');
+        } else {
+            document.getElementById('panel-garage').classList.add('active');
+            document.getElementById('btn-garage').classList.add('active-garage');
+        }
+    }
+
+    function getWeatherInfo(code) {
+        if (code === 0) return { text: "Klarblå himmel", icon: "☀️" };
+        if (code <= 3) return { text: "Lätt molnighet", icon: "⛅" };
+        if (code <= 48) return { text: "Dimma", icon: "🌫️" };
+        if (code <= 67) return { text: "Regn", icon: "🌧️" };
+        if (code <= 77) return { text: "Snöfall", icon: "❄️" };
+        if (code <= 82) return { text: "Regnskurar", icon: "🌦️" };
+        if (code <= 86) return { text: "Snöbyar", icon: "🌨️" };
+        return { text: "Åska / Oväder", icon: "⛈️" };
+    }
+
+    async function fetchWeather() {
+        const url = `https://open-meteo.com{LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m&daily=temperature_2m_min,precipitation_sum&timezone=Europe%2FStockholm&wind_speed_unit=ms`;
+        
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            const cur = data.current;
+            const daily = data.daily;
+
+            // Uppdatera huvudkort
+            const info = getWeatherInfo(cur.weather_code);
+            document.getElementById('weather-icon').textContent = info.icon;
+            document.getElementById('temp').textContent = Math.round(cur.temperature_2m) + "°";
+            document.getElementById('desc').textContent = info.text;
+            document.getElementById('wind').textContent = cur.wind_speed_10m.toFixed(1);
+            document.getElementById('humidity').textContent = cur.relative_humidity_2m;
+            document.getElementById('feels').textContent = Math.round(cur.apparent_temperature);
+
+            // Mammas data
+            const minTemp = daily.temperature_2m_min[0];
+            const rainSum = daily.precipitation_sum[0];
+            document.getElementById('min-temp').textContent = minTemp.toFixed(1) + "°";
+            document.getElementById('rain').textContent = rainSum.toFixed(1) + " mm";
+
+            const gardenBox = document.getElementById('garden-advice');
+            if (minTemp <= 1.0) {
+                gardenBox.className = "alert-box alert-warn";
+                gardenBox.textContent = "❄️ Frostrisk! Temperaturen kryper ner mot nollan. Se till att känsliga växter och krukor är skyddade.";
+            } else if (rainSum > 5) {
+                gardenBox.className = "alert-box alert-good";
+                gardenBox.textContent = "🌧️ Naturen sköter vattningen idag! Du kan ta en kopp kaffe och vila från vattenkannan.";
+            } else {
+                gardenBox.className = "alert-box alert-good";
+                gardenBox.textContent = "🌱 Fint trädgårdsväder! Ingen frost i sikte och lagom väder för att pyssla utomhus.";
+            }
+
+            // Pappas data
+
+			document.getElementById('garage-hum').textContent = cur.relative_humidity_2m + "%";
+document.getElementById('pressure').textContent = Math.round(cur.surface_pressure) + " hPa";
+const garageBox = document.getElementById('garage-advice');
+if (cur.relative_humidity_2m > 80) {
+garageBox.className = "alert-box alert-warn";
+garageBox.textContent = "💧 Hög luftfuktighet ute (" + cur.relative_humidity_2m + "%). Undvik att lacka eller måla om du har garageporten öppen.";
+} else if (cur.temperature_2m < 5) {
+garageBox.className = "alert-box alert-info";
+garageBox.textContent = "🥶 Kyligt ute! Slå på värmen i garaget en stund innan du börjar limma eller måla.";
+} else {
+garageBox.className = "alert-box alert-info";
+garageBox.textContent = "👍 Perfekt luftfuktighet för både målning, limning och mekande i garaget!";
+}
+const now = new Date();
+document.getElementById('updated').textContent = "Uppdaterad kl " + now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+} catch (e) {
+document.getElementById('desc').textContent = "Kunde inte hämta väder just nu.";
+}
+}
+fetchWeather();
+
